@@ -83,7 +83,11 @@ class SpicyResults:
     patients' weights; see :meth:`test_correlation`). With adjustment or several radii, ``pairwise_assoc``,
     ``image_weights`` and ``condition_information`` are those of the unadjusted test at the radius nearest the
     median. For survival: the score test
-    (``score_coefficient``, ``p_value``) and the hazard ratio per SD of the shrunken excess.
+    (``score_coefficient``, ``p_value``) and the hazard ratio per SD of the shrunken excess, and ``unit_influence``,
+    one row per pair (the index of ``cell_results``) and one column per patient (per image without ``subject``): the
+    patient's CR2 contribution to the score coefficient. Its squares sum to the square of ``score_se``, and the
+    cross-products of two pairs estimate the covariance of their coefficients (see :meth:`test_correlation`). A
+    patient with no outcome, or with no image row in a pair, contributes 0; the row of a pair not tested is NaN.
 
     With more than two conditions each pair also has its overall test (``overall_F`` on ``overall_df1`` and
     ``overall_df2`` df, ``overall_p_value``, ``overall_p_adj``: the CR2 Wald test of every level equal to the
@@ -115,6 +119,7 @@ class SpicyResults:
     follow_up_results: pd.DataFrame | None = None
     alpha: float | None = None
     condition_information: pd.DataFrame | None = None
+    unit_influence: pd.DataFrame | None = None
 
     # --- spicyR-style matrices -----------------------------------------------------------------------
     def _wide(self, col):
@@ -175,7 +180,13 @@ class SpicyResults:
         fixed seed, so a result always gives the same matrix, in Python and in R.
 
         Needs two conditions, one radius (or ``k``), no adjustment (no covariates, ``adjust_abundance=False``) and
-        ``variance="cr2"``.
+        ``variance="cr2"``; or a survival outcome.
+
+        With a survival outcome, each pair's test is the coefficient of the martingale residual (see
+        :func:`spicyr.spicy`), and ``unit_influence`` holds each patient's CR2 contribution to it; their
+        cross-products, divided by the two standard errors, estimate the correlation of the coefficients
+        (``method="cr2"`` only). It is the correlation of the tests of ``p_value`` (with ``adjust_abundance=True``, the
+        adjusted tests).
 
         Parameters
         ----------
@@ -196,10 +207,16 @@ class SpicyResults:
 
         if method not in ("cr2", "permutation"):
             raise ValueError("method must be 'cr2' or 'permutation'.")
+        if self.unit_influence is not None:
+            return self._survival_correlation(method)
+        if self.survival:
+            raise ValueError(
+                "the result has no unit_influence: refit the survival outcome with spicyr 1.99.48 or later."
+            )
         if self.condition_information is None:
             raise ValueError(
-                "the result has no condition_information: test_correlation() needs a test of two conditions (not "
-                "more conditions, a continuous condition or survival) from spicyr 1.99.43 or later."
+                "the result has no condition_information: test_correlation() needs a test of two conditions or a "
+                "survival outcome (not more conditions or a continuous condition) from spicyr 1.99.43 or later."
             )
         if self.r is not None and len(self.r) > 1:
             raise ValueError(
@@ -250,6 +267,26 @@ class SpicyResults:
             raise ValueError(
                 "the per-image effects and weights do not give the tests (an adjusted test or a variance other than CR2?)."
             )
+        return pd.DataFrame(R, index=tab.index.copy(), columns=tab.index.copy())
+
+    def _survival_correlation(self, method):
+        """Survival: the cross-products of the patients' CR2 contributions to the score coefficients."""
+        if method != "cr2":
+            raise ValueError('with a survival outcome test_correlation() takes method="cr2".')
+        tab = self.cell_results
+        missing = [k for k in tab.index if k not in self.unit_influence.index]
+        if missing:
+            raise ValueError(f"unit_influence has no row for {len(missing)} pair(s), for example {missing[0]}.")
+        P = self.unit_influence.loc[list(tab.index)].to_numpy(float, copy=True)
+        tested = tab["p_value"].notna().to_numpy()
+        P[~tested, :] = np.nan
+        se = np.sqrt((P**2).sum(axis=1))
+        s0 = tab["score_se"].to_numpy(float)
+        if not (np.abs(se[tested] - s0[tested]) <= 1e-8 * s0[tested]).all():
+            raise ValueError("the patients' contributions (unit_influence) do not give the standard errors (score_se).")
+        U = P / se[:, None]
+        R = U @ U.T
+        R[np.diag_indices_from(R)] = np.where(tested, 1.0, np.nan)
         return pd.DataFrame(R, index=tab.index.copy(), columns=tab.index.copy())
 
     # --- accessors -----------------------------------------------------------------------------------

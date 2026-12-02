@@ -1,6 +1,6 @@
 ## Shared test cases for the twins: spicyR (R) computes the expected results; the Python tests
 ## (tests/test_shared_cases.py) must reproduce them. Rerun after any change to the core or to either front end:
-##   Rscript tests/shared_cases/make_cases.R      (needs spicyR >= 1.99.61)
+##   Rscript tests/shared_cases/make_cases.R      (needs spicyR >= 2.1.2)
 suppressPackageStartupMessages(library(spicyR))
 out_dir <- file.path("tests", "shared_cases")
 set.seed(20261002)
@@ -70,8 +70,14 @@ cases <- list(
                       adjustAbundance = TRUE)
 )
 ## Two conditions: each condition's information per pair (spicyR >= 1.99.59) and, where testCorrelation() applies,
-## the correlation between the tests by CR2 and by 200 permutations
+## the correlation between the tests by CR2 and by 200 permutations. Survival: each patient's contribution to the
+## score coefficients (unitInfluence, spicyR >= 2.1.2) and the correlation between the tests (CR2).
 .shared_correlation <- function(res, nm, out_dir) {
+  if (!is.null(res$unitInfluence)) {
+    utils::write.csv(res$unitInfluence, file.path(out_dir, paste0(nm, "_influence.csv")), row.names = TRUE)
+    utils::write.csv(testCorrelation(res), file.path(out_dir, paste0(nm, "_correlation_cr2.csv")), row.names = TRUE)
+    return(invisible())
+  }
   if (is.null(res$conditionInformation)) return(invisible())
   utils::write.csv(res$conditionInformation, file.path(out_dir, paste0(nm, "_information.csv")), row.names = TRUE)
   R <- tryCatch(testCorrelation(res), error = function(e) NULL)

@@ -525,6 +525,7 @@ PYBIND11_MODULE(_core, m) {
     o["score_df"] = r.score_df; o["score_p"] = r.score_p; o["log_hr_sd"] = r.log_hr_sd; o["hr_sd"] = r.hr_sd;
     o["hr_se"] = r.hr_se; o["log_hr_unit"] = r.log_hr_unit; o["tau2"] = r.tau2;
     o["n_units"] = r.n_units; o["n_deaths"] = r.n_deaths; o["q"] = r.q; o["omega2"] = r.omega2;
+    o["influence"] = arr(r.influence);   // per unit: CR2 contribution to score_coef (empty when not tested)
     return o;
   }, py::arg("rows"), py::arg("unit"), py::arg("n_units"), py::arg("M"), py::arg("time"), py::arg("event"),
      py::arg("X"), py::arg("p"), py::arg("W"), py::arg("pw"));

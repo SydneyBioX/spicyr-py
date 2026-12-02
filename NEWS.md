@@ -1,5 +1,16 @@
 # spicyr news
 
+## 1.99.48
+
+- `spicy()` with a survival outcome: the result gains `unit_influence`, one row per pair (the index of
+  `cell_results`) and one column per patient (per image without `subject`): each patient's CR2 contribution to the
+  pair's score coefficient (the coefficient of the martingale residual). Its squares sum to the square of `score_se`;
+  a patient with no outcome, or with no image row in the pair, contributes 0; the row of a pair not tested is NaN.
+  With covariates or `adjust_abundance=True` it is that of the adjusted test. The test itself is unchanged.
+- `SpicyResults.test_correlation()` takes a survival result (`method="cr2"`): the cross-products of `unit_influence`
+  divided by the two standard errors. A survival result from an earlier version gives an error asking for a refit.
+- The core's `survival_test` returns `influence`. As in spicyR 2.1.2; the core is synced from spicyR 2.1.2.
+
 ## 1.99.47
 
 - `spicy()`, cell method with soft `cell_weights`: the mean and variance of a label with itself (and of a group with

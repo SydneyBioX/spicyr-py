@@ -1479,6 +1479,25 @@ def cell_condition_information(fits, ctx) -> pd.DataFrame:
     )
 
 
+def cell_unit_influence(fits, ctx) -> pd.DataFrame:
+    """Survival: each patient's CR2 contribution to every pair's score coefficient (the coefficient of M).
+
+    Pairs x patients (unit order). The squares of a row sum to the score's squared standard error; 0 for a patient with
+    no row in the pair (or no outcome); NaN where the pair was not tested.
+    """
+    m = len(ctx.unit_labels)
+    rows = []
+    for o in fits:
+        v = (o.get("surv") or {}).get("influence")
+        ok = bool(o.get("ok")) and v is not None and len(v) == m
+        rows.append(np.asarray(v, dtype=float) if ok else np.full(m, np.nan))
+    return pd.DataFrame(
+        np.array(rows).reshape(len(fits), m),
+        index=[f"{o['from']}__{o['to']}" for o in fits],
+        columns=[str(u) for u in ctx.unit_labels],
+    )
+
+
 def cell_image_weight(fits, ctx) -> dict:
     """Per-image weight of every pair.
 

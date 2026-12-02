@@ -794,4 +794,5 @@ def _results(res, ctx, pheno, condition, subject, survival, radii, k, effect="co
             if not survival and not ctx.continuous and len(ctx.levels) == 2
             else None
         ),
+        unit_influence=(_cell.cell_unit_influence(res["fits"], ctx).loc[list(tab.index)] if survival else None),
     )

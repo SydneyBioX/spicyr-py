@@ -40,8 +40,18 @@ def close(got, exp, name):
 
 @pytest.mark.parametrize("name,weights", [(n, False) for n in sorted(CASES)] + [(n, True) for n in sorted(WCASES)])
 def test_case_matches_r(name, weights):
-    """condition_information and both correlations as spicyR gives them; none where spicyR has none."""
+    """condition_information and both correlations (survival: unit_influence and the CR2 correlation) as spicyR gives
+    them; none where spicyR has none."""
     res = run((WCASES if weights else CASES)[name], weights)
+    infl = HERE / f"{name}_influence.csv"
+    if infl.exists():  # survival: each patient's contribution to the score coefficients, and their correlation
+        assert res.condition_information is None
+        close(res.unit_influence, pd.read_csv(infl, index_col=0), f"{name}: influence")
+        close(res.test_correlation(), pd.read_csv(HERE / f"{name}_correlation_cr2.csv", index_col=0), f"{name}: cr2")
+        with pytest.raises(ValueError, match="cr2"):
+            res.test_correlation("permutation")
+        return
+    assert res.unit_influence is None
     info = HERE / f"{name}_information.csv"
     if not info.exists():
         assert res.condition_information is None
