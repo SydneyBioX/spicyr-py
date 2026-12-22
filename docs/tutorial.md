@@ -465,7 +465,7 @@ variance, each group contributing its own CR2 variance. For a self-pair (`from_`
 neighbours are both moved by random labelling, the variance is the exact random-labelling variance of the self-pair.
 With the extra fraction, an image whose room on the pair's side is below one cell is not used. A radius where a group's effective patients fall below the smaller of three and
 half its patients at that radius, because a few patients carry nearly all of its weight, is not tested. This is designed to keep false positives near the nominal
-rate even with modest numbers of patients. A paper describing the method is in preparation.
+rate even with modest numbers of patients. The method is described in full in [Dohadwalla et al. (2026)](https://doi.org/10.64898/2026.11.17.767438).
 
 ## Small studies
 
@@ -538,7 +538,8 @@ A methods sentence might read: "We used spicyr (version 1.99.15) to test, for ev
 whether the fraction of `to` cells with at least one `from` cell within 25 µm, relative to random labelling of the
 cells in each image, differed between ER+ and ER− patients, with patients as the units of analysis. P-values were adjusted across pairs by the Benjamini–Hochberg method." Show a
 per-patient plot (`box_plot()`) and an image of the pair (`plot_image()`) alongside the p-value. Please cite
-Canete et al. (2022), *Bioinformatics* 38(11), 3099–3105; a paper describing the cell-level test is in preparation.
+Dohadwalla et al. (2026), *bioRxiv*, [doi:10.64898/2026.11.17.767438](https://doi.org/10.64898/2026.11.17.767438), for the default test; Canete et al. (2022),
+*Bioinformatics* 38(11), 3099–3105, for the image-level test of spicyR 1.
 
 ## spicyR in R
 

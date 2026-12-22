@@ -69,10 +69,17 @@ Until spicyr is on PyPI this builds from source and needs a C++17 compiler. `plo
 
 ## Citation
 
-Canete NP, Iyengar SS, Ormerod JT, Baharlou H, Harman AN, Patrick E (2022). spicyR: spatial analysis of in situ
-cytometry data in R. *Bioinformatics* 38(11), 3099–3105.
-[doi:10.1093/bioinformatics/btac268](https://doi.org/10.1093/bioinformatics/btac268). A paper describing the
-cell-level test is in preparation.
+The test in spicyr, which is the default test of spicyR 2:
+
+> Dohadwalla S, Rao S, Ameen F, Willie E, Ormerod JT, Patrick E (2026). spicyR enables robust, well-powered
+> co-localisation tests in large spatial omics cohorts. *bioRxiv*.
+> [doi:10.64898/2026.11.17.767438](https://doi.org/10.64898/2026.11.17.767438)
+
+The original image-level test of spicyR 1:
+
+> Canete NP, Iyengar SS, Ormerod JT, Baharlou H, Harman AN, Patrick E (2022). spicyR: spatial analysis of in situ
+> cytometry data in R. *Bioinformatics* 38(11), 3099–3105.
+> [doi:10.1093/bioinformatics/btac268](https://doi.org/10.1093/bioinformatics/btac268)
 
 ## Contact
 
@@ -80,5 +87,5 @@ Questions and bug reports: [GitHub issues](https://github.com/SydneyBioX/spicyr-
 [ellis.patrick@sydney.edu.au](mailto:ellis.patrick@sydney.edu.au). For developers:
 [CONTRIBUTING](CONTRIBUTING.md).
 
-spicyr 1.99.14 is a development version. Authors: Ellis Patrick, Sadiq Dohadwalla, Elijah Willie and Nicolas Canete.
+Authors: Ellis Patrick, Sadiq Dohadwalla, Elijah Willie and Nicolas Canete.
 Licence: GPL (>= 2).

@@ -1,5 +1,10 @@
 # spicyr news
 
+## 1.99.48
+
+- The README, the tutorial and the new `CITATION.cff` cite the paper of the test, Dohadwalla et al. (2026), bioRxiv,
+  doi:10.64898/2026.11.17.767438.
+
 ## 1.99.47
 
 - `spicy()`, cell method with soft `cell_weights`: the mean and variance of a label with itself (and of a group with

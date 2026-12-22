@@ -4,7 +4,7 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "spicyr"
-version = "1.99.47"
+version = "1.99.48"
 description = "Test whether cell types co-localise differently between groups of patients (the Python version of the Bioconductor package spicyR)"
 readme = "README.md"
 license = "GPL-2.0-or-later"
@@ -37,6 +37,7 @@ doc = ["sphinx>=7", "myst-nb>=1", "sphinx-book-theme", "sphinx-autodoc-typehints
 
 [project.urls]
 Homepage = "https://github.com/SydneyBioX/spicyr-py"
+Paper = "https://doi.org/10.64898/2026.11.17.767438"
 Documentation = "https://sydneybiox.github.io/spicyr-py"
 "R package (spicyR)" = "https://bioconductor.org/packages/spicyR"
 

@@ -1,0 +1,43 @@
+cff-version: 1.2.0
+message: If you use spicyr, please cite the paper below.
+title: spicyr
+type: software
+license: GPL-2.0-or-later
+repository-code: https://github.com/SydneyBioX/spicyr-py
+authors:
+  - family-names: Patrick
+    given-names: Ellis
+    orcid: https://orcid.org/0000-0002-5253-4747
+  - family-names: Dohadwalla
+    given-names: Sadiq
+    orcid: https://orcid.org/0009-0001-9039-5688
+  - family-names: Willie
+    given-names: Elijah
+    orcid: https://orcid.org/0000-0002-5773-3649
+  - family-names: Canete
+    given-names: Nicolas
+preferred-citation:
+  type: article
+  title: spicyR enables robust, well-powered co-localisation tests in large spatial omics cohorts
+  journal: bioRxiv
+  year: 2026
+  doi: 10.64898/2026.11.17.767438
+  url: https://doi.org/10.64898/2026.11.17.767438
+  authors:
+    - family-names: Dohadwalla
+      given-names: Sadiq
+      orcid: https://orcid.org/0009-0001-9039-5688
+    - family-names: Rao
+      given-names: Shreya
+    - family-names: Ameen
+      given-names: Farhan
+      orcid: https://orcid.org/0009-0005-1690-1086
+    - family-names: Willie
+      given-names: Elijah
+      orcid: https://orcid.org/0000-0002-5773-3649
+    - family-names: Ormerod
+      given-names: John T.
+      orcid: https://orcid.org/0000-0002-4650-7507
+    - family-names: Patrick
+      given-names: Ellis
+      orcid: https://orcid.org/0000-0002-5253-4747
