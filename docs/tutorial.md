@@ -54,10 +54,10 @@ MERSCOPE. It is not designed for spot-based data such as Visium.
 
 ## Installation
 
-spicyr will be on PyPI with its first release. Until then, install it from GitHub (this needs a C++17 compiler):
+Install spicyr from PyPI:
 
 ```bash
-pip install "spicyr[data,plot,anndata] @ git+https://github.com/SydneyBioX/spicyr-py"
+pip install "spicyr[data,plot,anndata]"
 ```
 
 ```{code-cell} ipython3

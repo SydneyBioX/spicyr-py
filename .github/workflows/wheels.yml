@@ -1,23 +1,57 @@
 name: wheels
+# Builds and tests the wheels and the source distribution. Publishing a GitHub release also uploads them to PyPI,
+# by trusted publishing (no password or token is stored); a run started by hand only builds.
 on:
   workflow_dispatch:
   release:
     types: [published]
+permissions:
+  contents: read
 jobs:
   wheels:
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: pypa/cibuildwheel@v2.21
+      - uses: pypa/cibuildwheel@v4.4.0
         env:
-          CIBW_SKIP: "pp* *-musllinux_* *-win32 *_i686"
+          CIBW_SKIP: "*-musllinux_* *-win32 *_i686 cp3??t-*"
           CIBW_TEST_REQUIRES: pytest
           CIBW_TEST_COMMAND: pytest -q {project}/tests/test_shared_cases.py
       - uses: actions/upload-artifact@v4
         with:
-          name: wheels-${{ matrix.os }}
+          name: dist-${{ matrix.os }}
           path: wheelhouse/*.whl
-  # Publishing to PyPI is deliberately not automated: a maintainer uploads the wheels after review.
+  sdist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx run build --sdist
+      - run: pipx run twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-sdist
+          path: dist/*.tar.gz
+  publish:
+    needs: [wheels, sdist]
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/spicyr
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - name: The release tag must match the package version
+        run: test -f "dist/spicyr-${TAG#v}.tar.gz"
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+      - uses: pypa/gh-action-pypi-publish@v1.14.3

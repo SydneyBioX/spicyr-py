@@ -15,7 +15,7 @@ the cells actually present. Holes, air spaces and uneven cell density therefore 
 Patients, not images or cells, are the units of the test. It needs the type and position of every cell (for
 example imaging mass cytometry, CODEX, MIBI, Xenium or CosMx), not spot-based data.
 
-![Left, tumour cells marked by whether a T cell lies within 25 µm, with the circle drawn around two of them. Right, box plots of the extra fraction of tumour cells next to T cells, one point per patient, higher in ER-positive than ER-negative tumours.](docs/_static/spicyR_overview.png)
+![Left, tumour cells marked by whether a T cell lies within 25 µm, with the circle drawn around two of them. Right, box plots of the extra fraction of tumour cells next to T cells, one point per patient, higher in ER-positive than ER-negative tumours.](https://raw.githubusercontent.com/SydneyBioX/spicyr-py/main/docs/_static/spicyR_overview.png)
 
 ## Quick start
 
@@ -54,10 +54,10 @@ whether `to` cells are placed near `from` cells more than other cells are: the e
 ## Installation
 
 ```bash
-pip install "spicyr[plot,data,anndata] @ git+https://github.com/SydneyBioX/spicyr-py"
+pip install "spicyr[plot,data,anndata]"
 ```
 
-Until spicyr is on PyPI this builds from source and needs a C++17 compiler. `plot` adds matplotlib and plotly,
+Wheels are provided for Linux, macOS and Windows; elsewhere pip builds from source, which needs a C++17 compiler. `plot` adds matplotlib and plotly,
 `data` the example data sets, `anndata` and `spatialdata` those inputs, `store` zarr for writing a store.
 
 ## Learn more
@@ -85,7 +85,7 @@ The original image-level test of spicyR 1:
 
 Questions and bug reports: [GitHub issues](https://github.com/SydneyBioX/spicyr-py/issues) or
 [ellis.patrick@sydney.edu.au](mailto:ellis.patrick@sydney.edu.au). For developers:
-[CONTRIBUTING](CONTRIBUTING.md).
+[CONTRIBUTING](https://github.com/SydneyBioX/spicyr-py/blob/main/CONTRIBUTING.md).
 
 Authors: Ellis Patrick, Sadiq Dohadwalla, Elijah Willie and Nicolas Canete.
 Licence: GPL (>= 2).

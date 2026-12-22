@@ -1,5 +1,9 @@
 # spicyr news
 
+## 2.0.0
+
+- First release on PyPI: `pip install spicyr`. The same code as 1.99.48.
+
 ## 1.99.48
 
 - The README, the tutorial and the new `CITATION.cff` cite the paper of the test, Dohadwalla et al. (2026), bioRxiv,

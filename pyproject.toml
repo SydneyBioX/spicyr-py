@@ -4,7 +4,7 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "spicyr"
-version = "1.99.48"
+version = "2.0.0"
 description = "Test whether cell types co-localise differently between groups of patients (the Python version of the Bioconductor package spicyR)"
 readme = "README.md"
 license = "GPL-2.0-or-later"
@@ -21,6 +21,7 @@ keywords = ["spatial omics", "co-localisation", "cell types", "scverse", "spatia
 classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: C++",
+  "Operating System :: OS Independent",
   "Topic :: Scientific/Engineering :: Bio-Informatics",
   "Intended Audience :: Science/Research",
 ]
@@ -39,6 +40,7 @@ doc = ["sphinx>=7", "myst-nb>=1", "sphinx-book-theme", "sphinx-autodoc-typehints
 Homepage = "https://github.com/SydneyBioX/spicyr-py"
 Paper = "https://doi.org/10.64898/2026.11.17.767438"
 Documentation = "https://sydneybiox.github.io/spicyr-py"
+Changelog = "https://github.com/SydneyBioX/spicyr-py/blob/main/NEWS.md"
 "R package (spicyR)" = "https://bioconductor.org/packages/spicyR"
 
 [tool.scikit-build]

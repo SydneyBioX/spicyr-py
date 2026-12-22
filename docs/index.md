@@ -16,7 +16,7 @@ example imaging mass cytometry, CODEX, MIBI, Xenium or CosMx), not spot-based da
 ```
 
 ```bash
-pip install "spicyr[plot,data,anndata] @ git+https://github.com/SydneyBioX/spicyr-py"
+pip install "spicyr[plot,data,anndata]"
 ```
 
 ```python
