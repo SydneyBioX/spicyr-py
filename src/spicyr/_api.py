@@ -417,6 +417,9 @@ def _model_matrix(pheno, covariates):
     Treatment contrasts (levels sorted, the first dropped); a column is named by the covariate, followed by the
     level for a categorical one.
     """
+    one = [c for c in covariates if pheno[c].nunique(dropna=True) < 2]
+    if one:
+        raise ValueError(f"covariates with a single value in the data cannot be adjusted for: {', '.join(one)}.")
     cols, names = [], []
     for c in covariates:
         v = pheno[c]
@@ -496,6 +499,7 @@ def _pairs(ctx, graphs, pairs, variance, adjust, Z_extra, extra_names, radii, co
             "from": from_[i],
             "to": to[i],
             "rows": x["rows"][i],
+            "test": {"p": x["p"][i, 0], "influence": x["influence"][i]},
             "unadjusted": {"image_weight": x["image_weight"][i], "group_weight": x["group_weight"][i]},
         }
         for i in range(len(pairs))
@@ -792,6 +796,14 @@ def _results(res, ctx, pheno, condition, subject, survival, radii, k, effect="co
         condition_information=(
             _cell.cell_condition_information(res["fits"], ctx).loc[list(tab.index)]
             if not survival and not ctx.continuous and len(ctx.levels) == 2
+            else None
+        ),
+        # each patient's contribution to every test that pairwise_assoc, image_weights and condition_information do not
+        # give (they give the unadjusted test of two conditions); one radius
+        unit_influence=(
+            _cell.cell_unit_influence(res["fits"], ctx).loc[list(tab.index)]
+            if res.get("radius_table") is None
+            and (survival or ctx.continuous or len(ctx.levels) > 2 or "adjusted_for" in tab.columns)
             else None
         ),
     )

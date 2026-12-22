@@ -258,11 +258,13 @@ py::dict pair_tests_np(const py::list& a, const py::list& b, const py::list& sel
   out["design_reason"] = py::cast(r.design_reason);   // a list, pair-major (p * K + k)
   out["not_tested"] = py::cast(r.not_tested);         // a list, pair-major (p * K + k); "" where tested
   out["effect"] = pke(r.effect); out["effect_p"] = pke(r.effect_p);
-  py::list rows, weight, group_weight;
+  py::list rows, weight, group_weight, influence;
   for (std::size_t p = 0; p < P; ++p) {
     rows.append(rows_to(r.rows[p])); weight.append(arr(r.image_weight[p])); group_weight.append(arr(r.group_weight[p]));
+    influence.append(arr(r.influence[p]));   // one radius, adjusted: per unit, CR2 contribution to the difference
   }
   out["rows"] = rows; out["image_weight"] = weight; out["group_weight"] = group_weight;
+  out["influence"] = influence;
   out["best"] = arr(r.best); out["comb_p"] = arr(r.comb_p); out["comb_p_best"] = arr(r.comb_p_best);
   out["comb_u_p"] = arr(r.comb_u_p);
   out["comb_converged"] = arr(r.comb_converged);   // 1 / 0; -1 for a pair tested at no radius
@@ -525,6 +527,7 @@ PYBIND11_MODULE(_core, m) {
     o["score_df"] = r.score_df; o["score_p"] = r.score_p; o["log_hr_sd"] = r.log_hr_sd; o["hr_sd"] = r.hr_sd;
     o["hr_se"] = r.hr_se; o["log_hr_unit"] = r.log_hr_unit; o["tau2"] = r.tau2;
     o["n_units"] = r.n_units; o["n_deaths"] = r.n_deaths; o["q"] = r.q; o["omega2"] = r.omega2;
+    o["influence"] = arr(r.influence);   // per unit: CR2 contribution to score_coef (empty when not tested)
     return o;
   }, py::arg("rows"), py::arg("unit"), py::arg("n_units"), py::arg("M"), py::arg("time"), py::arg("event"),
      py::arg("X"), py::arg("p"), py::arg("W"), py::arg("pw"));

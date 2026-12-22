@@ -2,7 +2,18 @@
 
 ## 2.0.0
 
-- First release on PyPI: `pip install spicyr`. The same code as 1.99.48.
+First release on PyPI: `pip install spicyr`. It matches spicyR 2.1.8, and the core is synced from it.
+
+- `signif_plot()` has `min_p`: p-values below it are drawn at its size, so that a few very small p-values do not shrink
+  every other bubble. The default, 0, draws the sizes as before.
+- `signif_plot()` follows the order of `marks_to_plot`, with the first at the top and at the left. It sorted them
+  alphabetically before, with the first at the bottom. Without `marks_to_plot` the order is unchanged.
+- `spicy()` returns `unit_influence`, each patient's CR2 contribution to every test, for survival outcomes, adjusted
+  tests (covariates or `adjust_abundance`), a continuous condition and more than two conditions (one row per pair and
+  level), at one radius. Its squares sum to the square of the test's standard error. No test changes.
+- `SpicyResults.test_correlation()` takes these results (`method="cr2"`).
+- A covariate with a single value in the data is refused with a message that names it.
+- The error for a subject whose samples have different conditions says what to do instead.
 
 ## 1.99.48
 

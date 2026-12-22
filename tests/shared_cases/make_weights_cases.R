@@ -1,7 +1,7 @@
 ## Shared test cases for soft cell type membership (spicy(cellWeights =)): spicyR (R) computes the expected results
 ## on the cells of make_cases.R with the weights in weights.csv; tests/test_weights.py must reproduce them. Rerun after
 ## any change to the core or to either front end:
-##   Rscript tests/shared_cases/make_weights_cases.R      (needs spicyR >= 2.1.1)
+##   Rscript tests/shared_cases/make_weights_cases.R      (needs spicyR >= 2.1.8)
 ## Cases with `weights = "binary"` use weights_binary.csv: 0/1 weights of the cell types and a "lymphocyte" group (T or
 ## B), so a label with itself and a group with its subtypes give the cell types' self-pairs and nested labels.
 suppressPackageStartupMessages(library(spicyR))
@@ -51,8 +51,16 @@ cases <- list(
                          from = c("lymphocyte", "T"), to = c("lymphocyte", "T"), adjustAbundance = TRUE)
 )
 ## Two conditions: each condition's information per pair (spicyR >= 1.99.59) and, where testCorrelation() applies,
-## the correlation between the tests by CR2 and by 200 permutations
+## the correlation between the tests by CR2 and by 200 permutations. Survival, a continuous
+## condition, more than two conditions and adjusted tests: each patient's contribution to every test (unitInfluence,
+## spicyR >= 2.1.8) and the correlation between the tests (CR2).
 .shared_correlation <- function(res, nm, out_dir) {
+  if (!is.null(res$unitInfluence)) {
+    utils::write.csv(res$unitInfluence, file.path(out_dir, paste0(nm, "_influence.csv")), row.names = TRUE)
+    R <- tryCatch(testCorrelation(res), error = function(e) NULL)   # none with variance = "hartung_knapp"
+    if (!is.null(R)) utils::write.csv(R, file.path(out_dir, paste0(nm, "_correlation_cr2.csv")), row.names = TRUE)
+    return(invisible())
+  }
   if (is.null(res$conditionInformation)) return(invisible())
   utils::write.csv(res$conditionInformation, file.path(out_dir, paste0(nm, "_information.csv")), row.names = TRUE)
   R <- tryCatch(testCorrelation(res), error = function(e) NULL)

@@ -39,6 +39,14 @@ as_str = _source.as_str
 _r_str_value = _source._r_str_value
 
 
+# what to do about a subject whose samples have different conditions (paired or longitudinal samples)
+_REPEATED_SAMPLES = (
+    "spicy() compares subjects and has no test within a subject: keep the images of one condition for each subject "
+    "(for example one time point). Do not give the samples as subjects instead: samples of one subject are not "
+    "independent."
+)
+
+
 def condition_levels(col: pd.Series) -> list[str]:
     """Levels present in a condition column: categories in order if categorical, else sorted (C locale)."""
     if isinstance(col.dtype, pd.CategoricalDtype):
@@ -248,7 +256,7 @@ def cell_context(
             ctx.x = np.asarray(pd.to_numeric(cv), dtype=float)
             ctx.image_group = np.where(np.isnan(ctx.x), -1, 0)
             if (pd.Series(ctx.x).groupby(ctx.image_unit).nunique() > 1).any():
-                raise ValueError(f"each subject must have a single value of '{condition}'.")
+                raise ValueError(f"each subject must have a single value of '{condition}'. {_REPEATED_SAMPLES}")
             levels = None
         elif len(levels) < 2:
             raise ValueError(f"`condition` needs at least two levels; found {len(levels)}.")
@@ -266,7 +274,7 @@ def cell_context(
         # an image with a missing condition gets -1: the tests leave it out
         ctx.image_group = np.array([li.get(c, -1) for c in as_str(cv).to_numpy()], dtype=int)
         if (pd.Series(ctx.image_group).groupby(ctx.image_unit).nunique() > 1).any():
-            raise ValueError(f"each subject must belong to a single '{condition}' level.")
+            raise ValueError(f"each subject must belong to a single '{condition}' level. {_REPEATED_SAMPLES}")
 
     # cell types present (the last column of the layout is a missing type), by first appearance
     tcol = np.flatnonzero(cnt.sum(axis=0) > 0)
@@ -1120,6 +1128,7 @@ def cell_pair_test_continuous(ctx, rows, f, t, frailty, variance, adjust, Z_extr
             "df": x["df"],
             "p": x["p"],
             "tau2": x["tau2"],
+            "influence": x["influence"],
         }
 
     out.update(ok=True, test=slope(u), unadjusted=slope(u))
@@ -1477,6 +1486,39 @@ def cell_condition_information(fits, ctx) -> pd.DataFrame:
         index=[f"{o['from']}__{o['to']}" for o in fits],
         columns=list(ctx.levels),
     )
+
+
+def cell_unit_influence(fits, ctx) -> pd.DataFrame:
+    """Each patient's CR2 contribution to every test of the table (its rows, in order).
+
+    Tests x patients (unit order): one row per pair, and with more than two conditions one per pair and level. The test
+    is the difference of the conditions, the difference of a level from the reference, the slope of a continuous
+    condition, or the score coefficient (the coefficient of M) of a survival outcome; adjusted, when the table's test
+    is. The squares of a row sum to the test's squared CR2 standard error; 0 for a patient with no row in the test; NaN
+    where the pair was not tested.
+    """
+    m = len(ctx.unit_labels)
+    levels = ctx.levels[1:] if ctx.levels is not None and len(ctx.levels) > 2 else None
+
+    def row(x, ok):
+        v = (x or {}).get("influence")
+        return np.asarray(v, dtype=float) if ok and v is not None and len(v) == m else np.full(m, np.nan)
+
+    rows, labels = [], []
+    for o in fits:
+        label = f"{o['from']}__{o['to']}"
+        if "surv" in o:
+            rows.append(row(o["surv"], bool(o["ok"])))
+            labels.append(label)
+        elif levels is not None:
+            tests = o.get("levels_test") or {}
+            rows += [row(tests.get(l), bool(o["ok"])) for l in levels]
+            labels += [f"{label}__{l}" for l in levels]
+        else:
+            x = o.get("test") or {}
+            rows.append(row(x, np.isfinite(x.get("p", np.nan))))
+            labels.append(label)
+    return pd.DataFrame(np.array(rows).reshape(len(labels), m), index=labels, columns=[str(u) for u in ctx.unit_labels])
 
 
 def cell_image_weight(fits, ctx) -> dict:

@@ -85,6 +85,14 @@ class SpicyResults:
     median. For survival: the score test
     (``score_coefficient``, ``p_value``) and the hazard ratio per SD of the shrunken excess.
 
+    ``unit_influence`` (a survival outcome, a continuous condition, more than two conditions or an adjusted test, at one
+    radius) has one row per row of ``cell_results`` and one column per patient (per image without ``subject``): the
+    patient's CR2 contribution to the test of ``p_value`` (the score coefficient, the slope, or the difference from the
+    reference). With ``variance="cr2"`` its squares sum to the square of the test's standard error (``score_se`` or
+    ``se``), and the cross-products of two rows estimate the covariance of their estimates (see
+    :meth:`test_correlation`). A patient with no outcome, or with no image row in a pair, contributes 0; the row of a
+    pair not tested is NaN.
+
     With more than two conditions each pair also has its overall test (``overall_F`` on ``overall_df1`` and
     ``overall_df2`` df, ``overall_p_value``, ``overall_p_adj``: the CR2 Wald test of every level equal to the
     reference, with the HTZ small-sample F of Tipton and Pustejovsky). With a continuous condition (``continuous``),
@@ -115,6 +123,7 @@ class SpicyResults:
     follow_up_results: pd.DataFrame | None = None
     alpha: float | None = None
     condition_information: pd.DataFrame | None = None
+    unit_influence: pd.DataFrame | None = None
 
     # --- spicyR-style matrices -----------------------------------------------------------------------
     def _wide(self, col):
@@ -174,13 +183,19 @@ class SpicyResults:
         (skewness-corrected) t (0 when a condition has fewer than two of the pair's patients). The correlation of the tests' z over the permutations is returned. The permutations come from a
         fixed seed, so a result always gives the same matrix, in Python and in R.
 
-        Needs two conditions, one radius (or ``k``), no adjustment (no covariates, ``adjust_abundance=False``) and
-        ``variance="cr2"``.
+        Needs one radius (or ``k``) and ``variance="cr2"``.
+
+        For adjusted tests (covariates or ``adjust_abundance=True``), a continuous condition, more than two conditions
+        and a survival outcome, ``unit_influence`` holds each patient's CR2 contribution to the test of ``p_value`` (the
+        adjusted difference, the slope, the difference of a level from the reference, or the coefficient of the
+        martingale residual; see :func:`spicyr.spicy`); their cross-products, divided by the two standard errors,
+        estimate the correlation of the tests (``method="cr2"`` only). With more than two conditions there is a test for
+        every pair and level; the overall test of a pair is not a single difference and has no correlation here.
 
         Parameters
         ----------
         method
-            ``"cr2"`` (the default) or ``"permutation"``.
+            ``"cr2"`` (the default) or ``"permutation"`` (two conditions without adjustment only).
         n_permutations
             The number of permutations for ``method="permutation"``.
         cores
@@ -196,18 +211,23 @@ class SpicyResults:
 
         if method not in ("cr2", "permutation"):
             raise ValueError("method must be 'cr2' or 'permutation'.")
-        if self.condition_information is None:
-            raise ValueError(
-                "the result has no condition_information: test_correlation() needs a test of two conditions (not "
-                "more conditions, a continuous condition or survival) from spicyr 1.99.43 or later."
-            )
+        if self.unit_influence is not None:
+            return self._influence_correlation(method)
+        if self.survival:
+            raise ValueError("the result has no unit_influence: refit the survival outcome with spicyr 2.0.0 or later.")
         if self.r is not None and len(self.r) > 1:
             raise ValueError(
                 "test_correlation() needs one radius (or k): with several radii each pair's test combines them."
             )
+        if self.condition_information is None:
+            raise ValueError(
+                "the result has neither condition_information nor unit_influence: refit it with this version of spicyr."
+            )
         tab = self.cell_results
         if "adjusted_for" in tab.columns:
-            raise ValueError("test_correlation() needs unadjusted tests (no covariates and adjust_abundance=False).")
+            raise ValueError(
+                "the result has no unit_influence for its adjusted tests: refit it with this version of spicyr."
+            )
         if self.variance is not None and self.variance != "cr2":
             raise ValueError('test_correlation() needs variance="cr2".')
         if method == "permutation" and (
@@ -250,6 +270,31 @@ class SpicyResults:
             raise ValueError(
                 "the per-image effects and weights do not give the tests (an adjusted test or a variance other than CR2?)."
             )
+        return pd.DataFrame(R, index=tab.index.copy(), columns=tab.index.copy())
+
+    def _influence_correlation(self, method):
+        """The cross-products of the patients' CR2 contributions to the tests of ``p_value`` (unit_influence)."""
+        if method != "cr2":
+            raise ValueError(
+                'test_correlation() takes method="permutation" for two conditions without adjustment only; use '
+                'method="cr2".'
+            )
+        if self.variance is not None and self.variance != "cr2":
+            raise ValueError('test_correlation() needs variance="cr2".')
+        tab = self.cell_results
+        missing = [k for k in tab.index if k not in self.unit_influence.index]
+        if missing:
+            raise ValueError(f"unit_influence has no row for {len(missing)} pair(s), for example {missing[0]}.")
+        P = self.unit_influence.loc[list(tab.index)].to_numpy(float, copy=True)
+        tested = tab["p_value"].notna().to_numpy()
+        P[~tested, :] = np.nan
+        se = np.sqrt((P**2).sum(axis=1))
+        s0 = tab["score_se" if self.survival else "se"].to_numpy(float)
+        if not (np.abs(se[tested] - s0[tested]) <= 1e-8 * s0[tested]).all():
+            raise ValueError("the patients' contributions (unit_influence) do not give the standard errors.")
+        U = P / se[:, None]
+        R = U @ U.T
+        R[np.diag_indices_from(R)] = np.where(tested, 1.0, np.nan)
         return pd.DataFrame(R, index=tab.index.copy(), columns=tab.index.copy())
 
     # --- accessors -----------------------------------------------------------------------------------
@@ -614,6 +659,7 @@ class SpicyResults:
         marks_to_plot=None,
         cutoff: float = 0.05,
         ax=None,
+        min_p: float = 0,
     ):
         """Bubble plot of every pair, as spicyR's ``signifPlot()``.
 
@@ -624,7 +670,17 @@ class SpicyResults:
         ring marks p (or, with ``fdr=True``, the BH-adjusted p) below ``cutoff``. ``breaks`` is
         ``(low, high, step)`` for the colour scale. For survival results each disc is one colour: the log hazard
         ratio per SD.
+
+        ``marks_to_plot`` gives the cell types to include, in the order to draw them (the first at the top and at the
+        left), for example to put related cell types together; by default every type, in alphabetical order. p-values
+        below ``min_p`` are drawn at the size of ``min_p``, so that a few very small ones do not shrink every other
+        bubble: with ``min_p=0.001``, every (adjusted, with ``fdr=True``) p-value of 0.001 or less has the largest
+        bubble. The default, 0, is no limit. Only the sizes change.
         """
+        if isinstance(min_p, bool) or not np.isscalar(min_p) or not isinstance(min_p, (int, float, np.number)):
+            raise ValueError("`min_p` must be one number, at least 0 and below 1.")
+        if not 0 <= min_p < 1:
+            raise ValueError("`min_p` must be one number, at least 0 and below 1.")
         import matplotlib.pyplot as plt
         from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
         from matplotlib.lines import Line2D
@@ -659,11 +715,18 @@ class SpicyResults:
         if fdr:
             pv = p_adjust_bh(pv)
         sig = pv < cutoff
-        size = -np.log10(pv)
-        marks = sorted(set(fr_) | set(to_)) if marks_to_plot is None else list(marks_to_plot)
+        size = -np.log10(np.maximum(pv, min_p))
+        # the order asked for, if any
+        if marks_to_plot is None:
+            marks = sorted(set(fr_) | set(to_))
+        else:
+            marks = list(dict.fromkeys([marks_to_plot] if isinstance(marks_to_plot, str) else marks_to_plot))
         keep = np.isin(fr_, marks) & np.isin(to_, marks)
-        xs = sorted(set(to_[keep]))
-        ys = sorted(set(fr_[keep]))
+        shown_to, shown_from = set(to_[keep]), set(fr_[keep])
+        xs = [m for m in marks if m in shown_to]
+        ys = [m for m in marks if m in shown_from]
+        if marks_to_plot is not None:
+            ys = ys[::-1]  # the first at the top
         xi = {v: k for k, v in enumerate(xs)}
         yi = {v: k for k, v in enumerate(ys)}
 
@@ -673,7 +736,7 @@ class SpicyResults:
             ticks = np.linspace(lo, hi, 6)
         else:
             lo, hi = breaks[0], breaks[1]
-            ticks = np.arange(lo, hi + breaks[2] / 2, breaks[2])
+            ticks = np.round(np.arange(lo, hi + breaks[2] / 2, breaks[2]), 10) + 0.0  # 0, not -1e-16
         lo, hi = min(lo, -1e-9), max(hi, 1e-9)  # the scale is centred on 0
         cmap = LinearSegmentedColormap.from_list("spicy", list(colours))
         norm = TwoSlopeNorm(vcenter=0.0, vmin=lo, vmax=hi)
@@ -723,7 +786,12 @@ class SpicyResults:
                 label=("BH-adjusted p" if fdr else "p-value") + f" < {cutoff}",
             )
         ]
-        for q in np.unique(np.round(np.linspace(smax / 4, smax, 3), 1)):
+        size_labels = {q: f"{q:g}" for q in np.unique(np.round(np.linspace(smax / 4, smax, 3), 1))}
+        if (pv[keep] < min_p).any():
+            # the largest size stands for every p-value below min_p
+            size_labels = {q: v for q, v in size_labels.items() if q < 0.9 * smax}
+            size_labels[smax] = f"{smax:.2g} or more"
+        for q, size_label in size_labels.items():
             handles.append(
                 Line2D(
                     [],
@@ -733,7 +801,7 @@ class SpicyResults:
                     color="grey",
                     alpha=0.6,
                     markersize=2 * 18 * max(q / smax / 2, 0.15),
-                    label=f"{q:g}",
+                    label=size_label,
                 )
             )
         fig = ax.figure

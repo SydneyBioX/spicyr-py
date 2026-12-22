@@ -40,16 +40,28 @@ def close(got, exp, name):
 
 @pytest.mark.parametrize("name,weights", [(n, False) for n in sorted(CASES)] + [(n, True) for n in sorted(WCASES)])
 def test_case_matches_r(name, weights):
-    """condition_information and both correlations as spicyR gives them; none where spicyR has none."""
+    """condition_information and both correlations, or unit_influence and the CR2 correlation (survival, a continuous
+    condition, more than two conditions, adjusted tests), as spicyR gives them; none where spicyR has none."""
     res = run((WCASES if weights else CASES)[name], weights)
+    infl, cr2 = HERE / f"{name}_influence.csv", HERE / f"{name}_correlation_cr2.csv"
+    if infl.exists():
+        close(res.unit_influence, pd.read_csv(infl, index_col=0), f"{name}: influence")
+        if cr2.exists():
+            close(res.test_correlation(), pd.read_csv(cr2, index_col=0), f"{name}: cr2")
+        else:  # variance = "hartung_knapp"
+            with pytest.raises(ValueError, match="cr2"):
+                res.test_correlation()
+        with pytest.raises(ValueError, match="cr2"):
+            res.test_correlation("permutation")
+        return
+    assert res.unit_influence is None
     info = HERE / f"{name}_information.csv"
-    if not info.exists():
+    if not info.exists():  # more than two conditions or a continuous one, several radii
         assert res.condition_information is None
-        with pytest.raises(ValueError, match="two conditions"):
+        with pytest.raises(ValueError, match="one radius"):
             res.test_correlation()
         return
     close(res.condition_information, pd.read_csv(info, index_col=0), f"{name}: information")
-    cr2 = HERE / f"{name}_correlation_cr2.csv"
     if not cr2.exists():
         with pytest.raises(ValueError):
             res.test_correlation()
@@ -127,8 +139,12 @@ def test_permutation_recomputes_the_tests_exactly():
 
 def test_refused_where_the_tests_cannot_be_rebuilt():
     kw = {"condition": "condition", "subject": "patient", "from_": "tumour"}
-    with pytest.raises(ValueError, match="unadjusted"):
-        spicyr.spicy(CELLS, r=30, adjust_abundance=True, **kw).test_correlation()
+    old = spicyr.spicy(CELLS, r=30, adjust_abundance=True, **kw)
+    with pytest.raises(ValueError, match="without adjustment only"):
+        old.test_correlation("permutation")
+    old.unit_influence = None  # a result from before 2.0.0
+    with pytest.raises(ValueError, match="refit"):
+        old.test_correlation()
     with pytest.raises(ValueError, match="one radius"):
         spicyr.spicy(CELLS, r=[20, 30], **kw).test_correlation()
     with pytest.raises(ValueError, match="cr2"):
