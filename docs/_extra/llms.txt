@@ -1,0 +1,20 @@
+# spicyr
+
+> Tests whether cell types co-localise differently between groups of patients, or with survival, in imaging and
+> spatial transcriptomics data with single-cell positions. Python version of the Bioconductor package spicyR. Takes
+> AnnData, SpatialData and pandas objects. For comparing the spatial arrangement of cells between conditions: cell-type
+> colocalization (co-localisation), proximity, neighbourhoods, spatial cell-cell interactions, immune infiltration. Install with `pip install "spicyr[plot,anndata]"`.
+
+Give the patient column as `subject`, and the radius `r` in the units of the coordinates. A pair `from → to` is about
+the `to` cells: how often they have a `from` cell within `r`, compared with random mixing of the cells in the image.
+
+## Docs
+
+- [Guide for AI agents](https://sydneybiox.github.io/spicyr-py/spicyr/SKILL.md): when to use it, a working example in Python and R, and how to read and report results
+- [Tutorial](https://sydneybiox.github.io/spicyr-py/tutorial.html): a full analysis of breast cancer imaging mass cytometry data
+- [Reference](https://sydneybiox.github.io/spicyr-py/api.html): every function and argument
+
+## Optional
+
+- [spicyR, the R package](https://sydneybiox.github.io/spicyR/llms.txt)
+- [Paper](https://doi.org/10.64898/2026.11.17.767438): Dohadwalla et al. (2026), bioRxiv

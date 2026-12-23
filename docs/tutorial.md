@@ -27,8 +27,7 @@ cells**, beyond chance: 0.2 means as if a fifth of the `to` cells had been moved
 left where chance would put them. For a pair whose `to` cells avoid the `from` cells (fewer have one nearby than
 chance, over all images), the effect is measured the other way: -0.2 means as if a fifth of the `to` cells that
 chance would put next to a `from` cell had been moved away. Each `to` cell
-counts once, however many `from` cells are beside it, so more
-numerous or more tightly packed `from` cells do not inflate the effect. Because the comparison uses only the cells
+counts once, however many `from` cells are beside it, so more tightly packed `from` cells do not inflate the effect. Because the comparison uses only the cells
 that are actually there, empty regions such as holes or air spaces, and uneven cell density, do not by themselves
 create a signal (artefacts that affect one cell type more than others are not removed). spicyr then compares the
 effect

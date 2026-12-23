@@ -31,6 +31,10 @@ res.signif_plot()
 res.box_plot("T cells", "HR- Ki67+", interactive=True)
 ```
 
+A pair `from` → `to` is about the `to` cells: `T cells` → `HR- Ki67+` asks how often proliferating tumour cells have
+a T cell within `r`, compared with random mixing of the cells in the image. `r` is in the units of the coordinates
+(the default, 50, suits micrometres).
+
 ```{toctree}
 :maxdepth: 2
 

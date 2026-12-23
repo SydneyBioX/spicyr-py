@@ -56,7 +56,9 @@ def spicy(
     ``from`` cells than q over all images together) it is (observed share - q) / (1 - q): if a fraction f of the ``to``
     cells were moved next to ``from`` cells, the effect is f. For a pair that avoids it is (observed share - q) / q: if
     a fraction f of the ``to`` cells that would have a ``from`` cell nearby were moved away, the effect is -f. Either
-    way it does not depend on how many ``from`` cells there are or how densely they are packed. The side is chosen
+    way it does not depend on how densely the ``from`` cells are packed. It does not depend on how many there are either
+    when the ``to`` cells are otherwise mixed at random; when both types share a part of the tissue, it also grows with
+    the number of ``from`` cells. The side is chosen
     once per pair from all images with a condition, without the conditions, and is reported in the ``side`` column.
     ``effect="count"`` gives the number of extra ``from`` cells within ``r`` of each ``to`` cell
     instead; it also reflects how many ``from`` cells surround a ``to`` cell (depth of infiltration), but it grows
@@ -174,7 +176,7 @@ def spicy(
         one, its slope within patients (see above). With survival, they enter both the null Cox model and the model of
         the effect.
     r
-        Radius, or several radii combined by ``combine`` (two conditions only; a survival outcome takes one radius):
+        Radius in the units of the coordinates (the default suits micrometres), or several radii combined by ``combine`` (two conditions only; a survival outcome takes one radius):
         "davies" (the default: Davies' upper bound on the max-T p-value, a closed form that is never smaller than the
         exact p-value and takes microseconds for any number of radii; slightly conservative), "maxT" (the exact max-T
         p-value) or "cauchy". Default 50. The max-T p-value is the multivariate normal probability that the
@@ -264,6 +266,10 @@ def spicy(
             f"`{gone[0]}` is not an argument of spicy(): the cell method always uses the patient frailty and the "
             "image random effect, without label-clustering inflation."
         )
+    if "Rs" in kwargs:
+        raise TypeError("`Rs` is now `r`: use one radius, e.g. r=20.")
+    if "sigma" in kwargs:
+        raise TypeError("`sigma` belongs to the original spicyR test (R only). Leave it out.")
     if kwargs:
         raise TypeError(f"unexpected arguments: {list(kwargs)}")
     if method != "cell":

@@ -41,7 +41,7 @@ def _obs(cells) -> pd.DataFrame:
     raise TypeError("`cells` must be a pandas DataFrame or an AnnData object.")
 
 
-def get_prop(cells, feature="cellType", image_id="imageID") -> pd.DataFrame:
+def get_prop(cells, feature="cellType", image_id="imageID", cell_type=None) -> pd.DataFrame:
     """The proportion of each level of ``feature`` in each image, as spicyR's ``getProp()``.
 
     Parameters
@@ -52,12 +52,18 @@ def get_prop(cells, feature="cellType", image_id="imageID") -> pd.DataFrame:
         The column whose proportions are computed, e.g. cell types or regions.
     image_id
         The column of the units: images, or patients to pool the images of each patient.
+    cell_type
+        Another name for ``feature``, as in :func:`spicy`.
 
     Returns
     -------
     A DataFrame with one row per unit and one column per level of ``feature``; each row sums to one.
 
     """
+    if cell_type is not None:
+        if feature != "cellType":
+            raise TypeError("give `feature` or `cell_type`, not both.")
+        feature = cell_type
     obs = _obs(cells)
     for col in (image_id, feature):
         if col not in obs.columns:

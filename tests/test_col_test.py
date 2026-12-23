@@ -104,3 +104,16 @@ def test_coxph_fallback_unrounded():
     for col, coef in RARE_STROMA.items():
         got = _coxph(props[col].to_numpy(), surv["time"].to_numpy(), surv["event"].to_numpy())
         np.testing.assert_allclose(got, coef, rtol=1e-6)
+
+
+def test_get_prop_accepts_cell_type():
+    want = spicyr.get_prop(CELLS, feature="cellType", image_id="patient")
+    pd.testing.assert_frame_equal(spicyr.get_prop(CELLS, cell_type="cellType", image_id="patient"), want)
+    with pytest.raises(TypeError, match="not both"):
+        spicyr.get_prop(CELLS, feature="patient", cell_type="cellType")
+
+
+@pytest.mark.parametrize("old, says", [({"Rs": 20}, "is now `r`"), ({"sigma": 50}, "Leave it out")])
+def test_old_arguments_say_what_to_use(old, says):
+    with pytest.raises(TypeError, match=says):
+        spicyr.spicy(CELLS, condition="condition", **old)

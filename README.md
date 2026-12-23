@@ -35,15 +35,19 @@ For your own data, `spicy()` accepts an AnnData object, a SpatialData object or 
 the columns `imageID` and `cellType` (name yours with `image_id=` and `cell_type=`) and takes coordinates from
 `obsm["spatial"]`, from the SpatialData annotation table, or from columns `x` and `y`. Give the path of a
 SpatialData store (`spicy("cells.zarr", ...)`) and it is read image by image without being loaded, so data sets of
-a billion cells fit in a laptop's memory; `write_cell_store()` writes a DataFrame of cells as such a store. A pair `from` → `to` asks
-whether `to` cells are placed near `from` cells more than other cells are: the extra fraction of `to` cells with a
-`from` cell nearby (`effect="count"` gives the number of extra `from` cells around each `to` cell instead).
+a billion cells fit in a laptop's memory; `write_cell_store()` writes a DataFrame of cells as such a store. The radius
+`r` is in the units of the coordinates (the default, 50, suits micrometres).
+
+**Reading a pair.** `from` → `to` is about the `to` cells: `T cells` → `HR- Ki67+` asks how often proliferating
+tumour cells have a T cell nearby. The effect is the extra
+fraction of `to` cells with a `from` cell nearby, beyond what you would expect if the cells were mixed at random
+(`effect="count"` gives the number of extra `from` cells around each `to` cell instead).
 
 ## What you get
 
 - A table with one row per pair of cell types: the extra fraction of `to` cells next to `from` cells in each
   group, the difference, a p-value and an FDR-adjusted p-value. Each `to` cell counts once, however many `from`
-  cells are beside it, so more numerous or more tightly packed `from` cells do not inflate the effect.
+  cells are beside it, so more tightly packed `from` cells do not inflate the effect.
 - A plot of every pair at once, the per-image values behind any pair (interactive, to find the images worth
   looking at), and a plot of any image.
 - The same test with covariates, several radii, more than two groups, or a survival outcome.
